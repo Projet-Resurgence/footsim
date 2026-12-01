@@ -8,11 +8,24 @@ export type ApiResult<T> = { success: true; data: T } | { success: false; error:
 // so callers' catch/finally always run.
 const REQUEST_TIMEOUT_MS = 30_000;
 
+type FootSimSession = {
+  token: string;
+  discord_id: string;
+  username: string;
+  avatar: string | null;
+  is_admin: boolean;
+};
+
+export function exchangeWebAuthSession() {
+  return request<FootSimSession>('POST', '/auth/session', null, undefined, '/api/footsim/session');
+}
+
 async function request<T>(
   method: string,
   path: string,
   token: string | null,
   body?: unknown,
+  url = `${env.prApiUrl}/footsim${path}`,
 ): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -20,7 +33,7 @@ async function request<T>(
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
   try {
-    res = await fetch(`${env.prApiUrl}/footsim${path}`, {
+    res = await fetch(url, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -148,11 +161,5 @@ export const prapi = {
 
   /** Exchange a Discord access_token for a FootSim JWT. */
   exchangeDiscordToken: (discordToken: string) =>
-    request<{
-      token: string;
-      discord_id: string;
-      username: string;
-      avatar: string | null;
-      is_admin: boolean;
-    }>('POST', '/auth/discord/exchange', null, { access_token: discordToken }),
+    request<FootSimSession>('POST', '/auth/discord/exchange', null, { access_token: discordToken }),
 };

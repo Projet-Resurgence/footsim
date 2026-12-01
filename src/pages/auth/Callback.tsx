@@ -1,80 +1,66 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fetchDiscordUser, parseTokenFragment, isAdminId } from '@/lib/auth/discord';
+import { parseTokenFragment } from '@/lib/auth/discord';
 import { useSession } from '@/stores/session';
 import { usePrApiToken } from '@/stores/prApiToken';
 import { useTeams } from '@/stores/teams';
-import { prapi } from '@/lib/prapi/client';
+import { prapi, exchangeWebAuthSession } from '@/lib/prapi/client';
 import { Spinner } from '@/components/ui/Spinner';
 
 export default function Callback() {
   const navigate = useNavigate();
-  const setSession = useSession((s) => s.setSession);
-  const setToken = usePrApiToken((s) => s.setToken);
-  const refreshTeams = useTeams((s) => s.refresh);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const parsed = parseTokenFragment(window.location.hash);
-    if (!parsed) {
-      setError('Token Discord absent.');
-      return;
+    // Finish old Discord redirects already in flight during a rollout.
+    const legacy = parseTokenFragment(window.location.hash);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('sso_token')) {
+      url.searchParams.delete('sso_token');
+      window.history.replaceState(window.history.state, '', url);
     }
-    fetchDiscordUser(parsed.accessToken)
-      .then(async (user) => {
-        setSession({
-          id: user.id,
-          username: user.global_name ?? user.username,
-          avatar: user.avatar,
-          accessToken: parsed.accessToken,
-          expiresAt: Date.now() + parsed.expiresIn * 1000,
+    const session = legacy ? prapi.exchangeDiscordToken(legacy.accessToken) : exchangeWebAuthSession();
+    let active = true;
+    session
+      .then(async (result) => {
+        if (!active) return;
+        useSession.getState().setSession({
+          id: result.discord_id,
+          username: result.username,
+          avatar: result.avatar,
+          expiresAt: Date.now() + 24 * 60 * 60 * 1000,
         });
-
-        if (isAdminId(user.id)) {
-          // Exchange and navigate to dashboard
-          try {
-            const result = await prapi.exchangeDiscordToken(parsed.accessToken);
-            setToken(result.token, result.is_admin);
-          } catch (e) {
-            setError(`Échec d'authentification PR_API: ${e instanceof Error ? e.message : String(e)}`);
-            return;
-          }
+        usePrApiToken.getState().setToken(result.token, result.is_admin);
+        if (result.is_admin) {
           navigate('/dashboard', { replace: true });
           return;
         }
-
-        // Non-admin: exchange token then check team membership via PR_API
-        let prApiToken: string | null = null;
         try {
-          const result = await prapi.exchangeDiscordToken(parsed.accessToken);
-          setToken(result.token, result.is_admin);
-          prApiToken = result.token;
-        } catch {
-          // No PR_API access — go to no-access
-          navigate('/no-access', { replace: true });
-          return;
-        }
-
-        try {
-          await refreshTeams(user.id, null, prApiToken);
-          const teams = useTeams.getState().teams;
-          const isManager = teams.some((t) => t.managerDiscordId === user.id);
+          await useTeams.getState().refresh(result.discord_id, null, result.token);
+          if (!active) return;
+          const isManager = useTeams.getState().teams.some((t) => t.managerDiscordId === result.discord_id);
           navigate(isManager ? '/my-team' : '/no-access', { replace: true });
         } catch {
-          navigate('/no-access', { replace: true });
+          if (active) navigate('/no-access', { replace: true });
         }
       })
-      .catch((err) => setError(String(err)));
-  }, [navigate, setSession, setToken]);
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : String(err));
+      });
+    return () => { active = false; };
+  }, [navigate]);
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-3">
       {error ? (
-        <p className="text-danger text-sm">{error}</p>
+        <>
+          <p role="alert" className="text-danger text-sm">{error}</p>
+          <a href="/connexion" className="text-accent underline">Se connecter</a>
+        </>
       ) : (
         <>
           <Spinner className="h-6 w-6" />
-          <p className="text-muted text-sm">Connexion à Discord…</p>
+          <p className="text-muted text-sm">Connexion à Résurgence…</p>
         </>
       )}
     </main>

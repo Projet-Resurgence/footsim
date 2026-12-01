@@ -29,7 +29,5 @@ jobs:
           push: true
           tags: ghcr.io/projet-resurgence/footsim:latest
           build-args: |
-            VITE_DISCORD_CLIENT_ID=1499227649455689859
-            VITE_DISCORD_REDIRECT_URI=https://footsim.projet-resurgence.fr/auth/callback
             VITE_ADMIN_DISCORD_ID=772821169664426025
             VITE_PR_API_URL=https://api.projet-resurgence.fr

@@ -10,20 +10,7 @@ vi.mock('@/lib/env', () => ({
   },
 }));
 
-import { buildDiscordAuthUrl, parseTokenFragment, isAdminId } from './discord';
-
-describe('buildDiscordAuthUrl', () => {
-  it('produces a valid implicit-flow URL with identify scope', () => {
-    const url = new URL(buildDiscordAuthUrl());
-    expect(url.origin + url.pathname).toBe('https://discord.com/api/oauth2/authorize');
-    expect(url.searchParams.get('client_id')).toBe('CLIENT123');
-    expect(url.searchParams.get('redirect_uri')).toBe(
-      'https://example.com/footsim/auth/callback',
-    );
-    expect(url.searchParams.get('response_type')).toBe('token');
-    expect(url.searchParams.get('scope')).toBe('identify');
-  });
-});
+import { parseTokenFragment, isAdminId } from './discord';
 
 describe('parseTokenFragment', () => {
   it('extracts access_token and expires_in', () => {

@@ -32,8 +32,6 @@ jobs:
         if: steps.cache-nm.outputs.cache-hit != 'true'
       - name: Write production env
         run: |
-          echo "VITE_DISCORD_CLIENT_ID=1499227649455689859" >> .env.production
-          echo "VITE_DISCORD_REDIRECT_URI=https://footsim.projet-resurgence.fr/auth/callback" >> .env.production
           echo "VITE_DATA_REPO=Projet-Resurgence/footsim-data" >> .env.production
           echo "VITE_DATA_BRANCH=main" >> .env.production
           echo "VITE_ADMIN_DISCORD_ID=772821169664426025" >> .env.production

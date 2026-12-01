@@ -2,11 +2,11 @@
 
 ## Project
 
-FootSim — SPA simulating football matches between countries from "Projet Résurgence". Admin: Discord ID `772821169664426025`. Served at `foot.projet-resurgence.fr` via Docker. Persistence: **PR_API** (primary, JWT auth) → GitHub Contents API (legacy fallback) → IndexedDB (offline fallback).
+FootSim — SPA simulating football matches between countries from "Projet Résurgence". Admin: Discord ID `772821169664426025`. Served at `footsim.projet-resurgence.fr` via Docker. Persistence: **PR_API** (primary, JWT auth) → GitHub Contents API (legacy fallback) → IndexedDB (offline fallback).
 
 ## PR_API Integration
 
-- Auth: Discord implicit flow → `/footsim/auth/discord/exchange` → FootSim JWT stored in `footsim.prapi_token` (localStorage via Zustand persist)
+- Auth: `/connexion` → choix dans WebAuth → échange du cookie SSO sur `/api/footsim/session` → JWT FootSim dans `footsim.prapi_token`. Utiliser le vhost FootSim du stack pour ce parcours.
 - Backend selector: `prApiToken` present → PR_API; `githubPat` present → GitHub; else → IndexedDB
 - New files: `src/lib/prapi/client.ts`, `teamBackend.ts`, `leagueBackend.ts`, `competitionBackend.ts`, `matchBackend.ts`
 - New store: `src/stores/prApiToken.ts`
@@ -16,7 +16,8 @@ FootSim — SPA simulating football matches between countries from "Projet Résu
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/footsim/auth/discord/exchange` | none | Discord token → FootSim JWT |
+| POST | `/footsim/auth/session` | Cookie WebAuth | Session WebAuth → JWT FootSim |
+| POST | `/footsim/auth/discord/exchange` | Jeton Discord | Compatibilité des demandes déjà lancées |
 | GET | `/footsim/teams` | JWT | List all teams |
 | GET | `/footsim/teams/:slug` | JWT | Team + players |
 | PUT | `/footsim/teams/:slug` | JWT admin | Save team + players |
@@ -41,9 +42,9 @@ docker compose exec pr-api alembic upgrade head
 ## Docker
 
 - Service: `footsim` (nginx static, port 80 internal)
-- Nginx: `foot.projet-resurgence.fr` → `http://footsim:80`
-- Build args: `VITE_DISCORD_CLIENT_ID`, `VITE_DISCORD_REDIRECT_URI`, `VITE_ADMIN_DISCORD_ID`, `VITE_PR_API_URL`
-- Add to `.env`: `FOOTSIM_DISCORD_REDIRECT_URI`, `FOOTSIM_ADMIN_DISCORD_ID`, `FOOTSIM_PR_API_URL`
+- Nginx: `footsim.projet-resurgence.fr` → `http://footsim:80`
+- Build args: `VITE_ADMIN_DISCORD_ID`, `VITE_PR_API_URL`
+- Add to `.env`: `FOOTSIM_ADMIN_DISCORD_ID`, `FOOTSIM_PR_API_URL`
 
 ## Stack
 
