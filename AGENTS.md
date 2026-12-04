@@ -1,12 +1,14 @@
-## graphify
+# FootSim — instructions agent
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+React/TypeScript/Vite ; lire scripts package.json avant choix commandes.
+Connexion `/connexion` via WebAuth puis échange `/api/footsim/session`, tester via vhost du stack.
+Données métier via routes `/footsim` PR_API, pas DB navigateur.
+Variables Vite via accès littéral `import.meta.env.VITE_FOO`, jamais indexation dynamique.
+Utiliser encodeurs UTF-8 existants de `lib/github/api.ts`, pas btoa/atob brut sur noms et emojis.
+Préserver déterminisme moteur et états done lors changement tactique ; tester régression ciblée.
+Ne pas restaurer anciens vsTeams retirés. Vérifier workflow actuel avant prétendre déploiement Pages.
+UI : banc racine si intégré, captures ouvertes desktop/narrow ; jamais base rts en test.
 
-When the user types `/graphify`, invoke the `skill` tool with `skill: "graphify"` before doing anything else.
-
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+Référence détaillée : `docs/agent-reference.md`, seulement sections nécessaires.
+Dans monorepo, compléter avec AGENTS.md racine et skills `.agents/skills/resurgence-*`.
+Préserver modifications présentes, secrets, autorisations et données persistantes.
