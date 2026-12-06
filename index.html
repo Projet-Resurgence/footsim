@@ -38,7 +38,7 @@
       })();
     </script>
     <!-- Mesure d'audience Résurgence : bandeau DevHub, rien sans accord ; absent hors passerelle. -->
-    <script>import("/runtime/engagement/assets/loader.js").catch(() => {});</script>
+    <script>/* URL construite à l’exécution : Vite ne doit pas la résoudre au build. */ import(new URL("/runtime/engagement/assets/loader.js", location.origin).href).catch(() => {});</script>
   </head>
   <body>
     <div id="root"></div>
